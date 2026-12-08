@@ -41,6 +41,9 @@ namespace Stamper
 			PlaceQR("INVOICE", pdf, doc, item[1], item[2]); //Kod QR I - zawsze
 			if (item.Length > 3)
 				PlaceQR("CERTIFICATE", pdf, doc, item[3], "CERTYFIKAT"); //Kod QR II - gdy OFFLINE.
+			
+			MaskDate(pdf); //Ewentualne zasłonięcie daty/godziny w nagłówku pierwszej strony
+
 			doc.Close();
 			pdf.Close();
 		}
@@ -111,5 +114,55 @@ namespace Stamper
 			System.Drawing.Image img = code.GetGraphic(PixelsPerQRdot);
 			return ImageDataFactory.Create(img, null);
 		}
+
+		//Zasłania datę/godzinę w nagłówku białym prostokątem.
+		//WebView2 (PrintToPdfAsync) umieszcza datę w lewym górnym rogu nagłówka; klienci nie chcą jej widzieć.
+		//Domyślnie maskowana jest tylko PIERWSZA strona; klucz MASK/all-pages != 0 maskuje WSZYSTKIE strony.
+		//UWAGA: prostokąt jedynie ZASŁANIA tekst — NIE usuwa go z pliku.
+		//       Data pozostaje w strumieniu treści (da się ją zaznaczyć / skopiować / wyekstrahować).
+		//       To zabieg czysto kosmetyczny; wystarczający, gdy chodzi tylko o to, by daty nie było widać.
+		//Geometria pobierana z konfiguracji (sekcja MASK); współrzędne liczone od LEWEJ i GÓRNEJ
+		//krawędzi strony — zgodnie z konwencją stosowaną w PlaceQR.
+		//Maska jest OPCJONALNA: dopóki w konfiguracji nie ma niezerowej szerokości i wysokości,
+		//ta procedura nic nie zrobi
+		private static void MaskDate(PdfDocument pdf)
+		{
+			//Włącz maskę dopiero po ustawieniu niezerowej szerokości i wysokości.
+
+			if (!Int32.TryParse(Cnf("MASK/width", "0"), out int width) || width <= 0) return;
+			if (!Int32.TryParse(Cnf("MASK/height", "0"), out int height) || height <= 0) return;
+			Int32.TryParse(Cnf("MASK/x", "0"), out int x); //domyślnie 0 → lewa krawędź
+			Int32.TryParse(Cnf("MASK/y", "0"), out int y); //domyślnie 0 → górna krawędź
+
+			//Zakres stron: 0 (domyślnie) → tylko 1. strona; wartość != 0 → wszystkie strony.
+			Int32.TryParse(Cnf("MASK/all-pages", "0"), out int allPages);
+			int lastPage = (allPages != 0) ? pdf.GetNumberOfPages() : 1;
+
+			for (int p = 1; p <= lastPage; p++)
+			{
+				Rectangle box = pdf.GetPage(p).GetPageSize(); //Rozmiar liczony osobno dla każdej strony.
+
+				//WAŻNE: używamy new PdfCanvas(pdf, p) — tak samo jak przy kodzie QR.
+				//Ten konstruktor OWIJA istniejącą treść strony w q/Q, więc rysujemy zawsze
+				//w DOMYŚLNEJ przestrzeni użytkownika (CTM = jednostkowa) i NA WIERZCHU nagłówka.
+				//
+				//Dlaczego to konieczne: treść z WebView2 zaczyna się od niezbalansowanego
+				//".23999999 0 0 -.23999999 0 792 cm" (skala ~0,24 + odbicie), które BEZ owinięcia
+				//"przecieka" jako CTM. Na 1. stronie ratuje nas kod QR (też owija), ale na kolejnych
+				//stronach QR nie występuje — bez owinięcia prostokąt byłby przeskalowany i przesunięty.
+				PdfCanvas canvas = new PdfCanvas(pdf, p);
+
+				canvas.SaveState();
+				canvas.SetFillColor(iText.Kernel.Colors.ColorConstants.WHITE);
+				//Argumenty: x, y, szerokość, wysokość. Początek układu w LEWYM DOLNYM rogu, y rośnie w górę.
+				//y z konfiguracji to odległość od GÓRNEJ krawędzi do górnego boku maski,
+				//więc dolny bok maski = wysokość_strony - y - wysokość_maski.
+				canvas.Rectangle(x, box.GetHeight() - y - height, width, height);
+				canvas.Fill();
+				canvas.RestoreState();
+				canvas.Release(); //Zwolnienie zasobów kanwy (zalecane po zakończeniu pracy).
+			}
+		}
+
 	}
 }

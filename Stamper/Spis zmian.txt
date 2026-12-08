@@ -37,3 +37,13 @@ Rozszerzone znaczenie flagi <last-page> z pliku konfiguracji. Je¿eli = -1, to od
 Wersja: 2.0.3
 Dodatkowy parametr ccopy (mo¿e byæ i w linii poleceñ, i w pliku konfiguracji). Opcjonalny folder, do którego s¹ kopiowane "ostemplowane" w tym przebiegu
 pliki PDF. Dodany, bo klientom by³ potrzebny drugi katalog, z którego mogliby "podbieraæ" nowo przetworzone pliki.
+
+2026-03-08
+Wersja: 2.0.4
+W przypadku kopiowania pliku do dodatkowego folderu, scali³em operacjê tworzenia pliku loga do jednej operacji (aby ew. opóŸnienia kopiowania przez sieæ 
+nie powodowa³y ponownego pojawiania siê ju¿ przetworzonego pliku *.done, bo to zaburza pracê Connectora)
+
+2026-07-04
+Wersja: 2.1.0
+Do pliku konfiguracji dodany opcjonalny element MASK, który mo¿e s³u¿yæ do maskowania czegoœ w tym samym miejscu na pierwszej i ewentualnie nastêpnych 
+stronach PDF-a. Patrz opis w Stamper.xml. Mo¿liwe zastosowanie: maskowanie daty i czasu w nag³ówku, zostawianym przez WebView2.

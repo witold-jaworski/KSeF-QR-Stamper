@@ -63,4 +63,12 @@
 			<yoffset>5</yoffset> <!-- dodatkowe przesunięcie tekstu do dołu. Tutaj zawsze ejst tylko jedna linia, bo tekst jest stały -->
 		</label>
 	</CERTIFICATE>
+	<!-- opcjonalny prostokąt, maskujący pierwszą stronę -->
+	<MASK>
+		<width>100</width>
+		<height>30</height>
+		<x>0</x> <!-- opcjonalny. Domyślnie: 0 -->
+		<y>0</y> <!-- opcjonalny. Domyślnie: 0 -->
+		<all-pages>1</all-pages> <!-- 0: (lub brak) = tylko pierwsza, 1 - wszystkie -->
+	</MASK>
 </config>

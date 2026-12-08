@@ -18,14 +18,14 @@ namespace Stamper
 		private const string UsageDetails = @"
 			Argumenty :
 
-			'<cmd>' [config 'ścieżka do alterantywnego pliku *.xml z konfiguracją'] [options flaga[;flaga[;flaga]]] [sid 'identyfikator']
+			'<cmd>' [config 'ścieżka do pliku *.xml z konfiguracją'] [options flaga[;flaga]] [sid 'identyfikator']
 			
 			gdzie:
 			<cmd>    - scieżka do plik poleceń. Opis formatu - patrz poniżej. To musi być pierwszy argument programu
 			config   - opcja, pozwalająca wskazać alternatywny plik *.xml z konfiguracją programu
-			source	 - opcjonalna ścieżka do źródłowych plików PDF (do 'ostemplowania'). Nadpisuje tę z pliku konfiguracji
-			result	 - opcjonalna ścieżka na wynikowe pliki PDF ('ostemplowane'). Nadpisuje tę z pliku konfiguracji
-			ccopy	 - opcjonalna dodatkowa ścieżka na wynikowe pliki PDF (duplikaty plików kopiowanych do <result>)
+			source   - opcjonalna ścieżka do źródłowych plików PDF (do 'ostemplowania'). Nadpisuje tę z pliku konfiguracji
+			result   - opcjonalna ścieżka na wynikowe pliki PDF ('ostemplowane'). Nadpisuje tę z pliku konfiguracji
+			ccopy    - opcjonalna dodatkowa ścieżka na wynikowe pliki PDF (duplikaty plików kopiowanych do <result>)
 			options  - opcjonalna lista pojedynczych flag, rozdzielanych średnikami.
 			sid      - opcja, unikalny identyfikator tego przebiegu. Wykorzystywany przez program wywołujący 
 			           do śledzenia postępu zadania.
@@ -111,12 +111,15 @@ namespace Stamper
 					{
 						Stamp($"{srcPath}\\{item[0]}", $"{dstPath}\\{item[0]}", item);
 						if (options.Contains(F_VERBOSE)) Console.WriteLine($"Oznaczono: {item[0]}\t{item[2]}");
-						log.LogSuccess(item[0],$"Oznaczono kodem QR dla '{item[2]}'");
 						if (removeSourcePdf) File.Delete($"{srcPath}\\{item[0]}");
 						if (copyPath != String.Empty) //i jeszcze skopiuj "na bok"
 						{
 							File.Copy($"{dstPath}\\{item[0]}", $"{copyPath}\\{item[0]}", overwrite: true);
-							log.LogSuccess(item[0], $"\r\nDrugą kopię umieszczono w '{copyPath}'");
+							log.LogSuccess(item[0], $"Oznaczono kodem QR dla '{item[2]}'\r\nDrugą kopię umieszczono w '{copyPath}'");
+						}
+						else 
+						{
+							log.LogSuccess(item[0], $"Oznaczono kodem QR dla '{item[2]}'");
 						}
 					}
 					catch (Exception e) 

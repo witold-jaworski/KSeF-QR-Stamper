@@ -51,7 +51,8 @@ namespace Stamper
 		private const string ConfigFileName = "Stamper.xml"; //ścieżka do domyślnego pliku z konfiguracją programu
 
 		//teksty, które występują w więcej niż jednym miejscu lepiej mieć jako stałe:
-		private const string F_VERBOSE = "verbose"; 
+		private const string F_VERBOSE = "verbose";
+		private const string OFFLINE = "OFFLINE"; //występuje w pliku poleceń zamiast numeru KSeF
 
 		//Pola klasy (efektywnie - zmienne globalne)
 		private static readonly XmlDocument config = new XmlDocument();
@@ -104,32 +105,52 @@ namespace Stamper
 
 				var commands = File.ReadAllLines(FullPath(progArgs["cmd"]), Encoding.GetEncoding(Cnf("encoding", "utf-8")));
 				
+				//Ustal, jakie kroki mają być wykonane dla każdej faktury:
+				Steps opRequest = Steps.Stamped; //To jest zawsze wymagane
+				if (copyPath != String.Empty && !SamePath(copyPath, dstPath)) opRequest |= Steps.Copied;
+				//Nie wolno usuwać pliku źródłowego, jeżeli w jego miejscu jest już plik wynikowy lub jego druga kopia:
+				if (removeSourcePdf && !SamePath(srcPath, dstPath) && !SamePath(srcPath, copyPath)) opRequest |= Steps.Deleted;
+
+				int total = 0;   //liczba wszystkich faktur z pliku poleceń
+				int stamped = 0; //liczba faktur "ostemplowanych"
+
 				foreach (var line in commands)
 				{
-					var item = line.Split('\t'); //Pojedyncza linia, podzielona na elementy
+					if (String.IsNullOrWhiteSpace(line)) continue; //Pomijaj puste linie
+
+					var item = Array.ConvertAll(line.Split('\t'), s => s.Trim()); //Pojedyncza linia, podzielona na elementy
+					Steps opStatus = Steps.None; //Kroki wykonane dla tej faktury
+					Exception error = null;
+					total++;
 					try
 					{
+						CheckItem(item);
+						//Kolejność kroków musi być taka sama, jak kolejność bitów w Steps (zakłada to LogStepResults):
 						Stamp($"{srcPath}\\{item[0]}", $"{dstPath}\\{item[0]}", item);
-						if (options.Contains(F_VERBOSE)) Console.WriteLine($"Oznaczono: {item[0]}\t{item[2]}");
-						if (removeSourcePdf) File.Delete($"{srcPath}\\{item[0]}");
-						if (copyPath != String.Empty) //i jeszcze skopiuj "na bok"
+						opStatus |= Steps.Stamped;
+						stamped++;
+
+						if (opRequest.HasFlag(Steps.Copied)) //skopiuj "na bok"
 						{
 							File.Copy($"{dstPath}\\{item[0]}", $"{copyPath}\\{item[0]}", overwrite: true);
-							log.LogSuccess(item[0], $"Oznaczono kodem QR dla '{item[2]}'\r\nDrugą kopię umieszczono w '{copyPath}'");
+							opStatus |= Steps.Copied;
 						}
-						else 
+
+						if (opRequest.HasFlag(Steps.Deleted))
 						{
-							log.LogSuccess(item[0], $"Oznaczono kodem QR dla '{item[2]}'");
+							File.Delete($"{srcPath}\\{item[0]}");
+							opStatus |= Steps.Deleted;
 						}
 					}
-					catch (Exception e) 
+					catch (Exception e)
 					{
-						log.LogFailure(item[0],e.Message);
-						Console.WriteLine($"\nBłąd podczas przetwarzania '{item[0]}':\n{e}\n{e.StackTrace}\n\nKontynuacja przetwarzania...\n");
+						error = e;
 					}
+					//Jedyne miejsce zapisu do loga: plik *.done nie może się pojawić dwa razy, bo to zaburza pracę Connectora
+					LogStepResults(item, opRequest, opStatus, copyPath, error, options.Contains(F_VERBOSE));
 				}
 				if (options.Contains(F_VERBOSE)) Console.WriteLine("Przetwarzanie zakończone");
-				return 0;
+				return (total > 0 && stamped == 0) ? 1 : 0; //1, gdy nie udało się "ostemplować" żadnej faktury
 			}
 			catch (Exception e) 
 			{
@@ -138,6 +159,86 @@ namespace Stamper
 				return -1;	
 			}
 		}
+
+		//Kroki przetwarzania pojedynczej faktury, w kolejności wykonywania
+		[Flags]
+		private enum Steps
+		{
+			None = 0,
+			Stamped = 1, //utworzony plik wynikowy (w <result>)
+			Copied = 2,  //utworzona druga kopia (w <ccopy>)
+			Deleted = 4  //usunięty plik źródłowy (z <source>)
+		}
+
+		//Sprawdza, czy linia pliku poleceń jest kompletna. Jeżeli nie - zgłasza wyjątek
+		//Argumenty:
+		//	item: elementy linii pliku poleceń
+		private static void CheckItem(string[] item)
+		{
+			if (item[0] == "") throw new FormatException("Brak nazwy pliku PDF w linii pliku poleceń");
+			if (item.Length < 2 || item[1] == "") throw new FormatException("Brak linku do weryfikacji faktury (kod QR I)");
+			if (item.Length < 3 || item[2] == "") throw new FormatException($"Brak numeru KSeF (lub tekstu '{OFFLINE}')");
+			if (IsOffline(item) && (item.Length < 4 || item[3] == ""))
+				throw new FormatException($"Brak linku do weryfikacji certyfikatu (kod QR II), wymaganego dla faktury {OFFLINE}");
+		}
+
+		//Zwraca true, jeżeli faktura nie ma jeszcze numeru KSeF (i wymaga kodu QR certyfikatu)
+		private static bool IsOffline(string[] item)
+		{
+			return item[2].Equals(OFFLINE, StringComparison.OrdinalIgnoreCase);
+		}
+
+		//Zapisuje do loga (i na konsolę) wynik przetworzenia pojedynczej faktury
+		//Argumenty:
+		//	item:		elementy linii pliku poleceń (mogą być niekompletne, jeżeli faktury nie "ostemplowano")
+		//	opRequest:	kroki, które miały być wykonane
+		//	opStatus:	kroki, które zostały wykonane
+		//	copyPath:	folder na drugie kopie plików wynikowych
+		//	error:		wyjątek, który przerwał przetwarzanie (null, gdy go nie było)
+		//	verbose:	true, gdy potwierdzać na konsoli każdą "ostemplowaną" fakturę
+		//Jeżeli powstał plik wynikowy, to wynikiem jest zawsze *.done: niepowodzenie pozostałych kroków to tylko ostrzeżenia.
+		//Procedura nie zgłasza wyjątków, aby błąd zapisu loga nie przerwał przetwarzania kolejnych faktur
+		private static void LogStepResults(string[] item, Steps opRequest, Steps opStatus, string copyPath, Exception error, bool verbose)
+		{
+			try
+			{
+				if (!opStatus.HasFlag(Steps.Stamped))
+				{
+					Console.WriteLine($"\nBłąd podczas przetwarzania '{item[0]}':\n{error}\n\nKontynuacja przetwarzania...\n");
+					log.LogFailure(item[0], error.Message);
+					return;
+				}
+
+				if (verbose) Console.WriteLine($"Oznaczono: {item[0]}\t{item[2]}");
+
+				string message = $"Oznaczono kodem QR dla '{item[2]}'";
+				if (opStatus.HasFlag(Steps.Copied)) message += $"\r\nDrugą kopię umieszczono w '{copyPath}'";
+
+				//Pierwszy z brakujących kroków to ten, który się nie powiódł. Następnych już nie próbowano wykonać.
+				Steps missing = opRequest & ~opStatus;
+				string warnings = "";
+				if (missing.HasFlag(Steps.Copied))
+					warnings += $"\r\nUWAGA: nie udało się umieścić drugiej kopii w '{copyPath}': {error.Message}";
+				if (missing.HasFlag(Steps.Deleted))
+					warnings += missing.HasFlag(Steps.Copied) ? "\r\nUWAGA: nie usunięto pliku źródłowego (krok pominięty)"
+															  : $"\r\nUWAGA: nie udało się usunąć pliku źródłowego: {error.Message}";
+
+				if (warnings != "") Console.WriteLine($"{item[0]}:{warnings}");
+				log.LogSuccess(item[0], message + warnings);
+			}
+			catch (Exception e)
+			{
+				Console.WriteLine($"\nBłąd podczas zapisu do loga wyniku dla '{item[0]}':\n{e}\n");
+			}
+		}
+
+		//Zwraca true, jeżeli obydwie ścieżki (pełne, z FullPath()) są takie same
+		//Nie rozpozna tego samego folderu, zapisanego na dwa sposoby (np. dysk sieciowy i \\serwer\udział)
+		private static bool SamePath(string path1, string path2)
+		{
+			return String.Equals(path1, path2, StringComparison.OrdinalIgnoreCase);
+		}
+
 		//Zwraca numer wersji programu
 		private static string ProgramVersion()
 		{

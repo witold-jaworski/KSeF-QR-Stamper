@@ -47,3 +47,17 @@ nie powodowa³y ponownego pojawiania siê ju¿ przetworzonego pliku *.done, bo to z
 Wersja: 2.1.0
 Do pliku konfiguracji dodany opcjonalny element MASK, który mo¿e s³u¿yæ do maskowania czegoœ w tym samym miejscu na pierwszej i ewentualnie nastêpnych 
 stronach PDF-a. Patrz opis w Stamper.xml. Mo¿liwe zastosowanie: maskowanie daty i czasu w nag³ówku, zostawianym przez WebView2.
+
+2026-12-08
+Wersja: 2.1.1
+Poprawki obs³ugi b³êdów:
+- Kolejnoœæ kroków dla ka¿dej faktury: "ostemplowanie", druga kopia (ccopy), usuniêcie pliku Ÿród³owego (RemoveSourcePdf). Wynik jest zapisywany do loga 
+  tylko raz, na koñcu. Je¿eli powsta³ plik wynikowy, to jest to zawsze *.done. Ewentualne niepowodzenie kopiowania lub usuwania jest w nim opisane 
+  w liniach zaczynaj¹cych siê od "UWAGA:".
+- Kontrola linii pliku poleceñ: brak nazwy pliku, linku, numeru KSeF lub (dla OFFLINE) linku certyfikatu daje *.fail z opisem b³êdu. Puste linie s¹ pomijane.
+  Kod QR certyfikatu jest nanoszony tylko na faktury OFFLINE (wczeœniej decydowa³a o tym liczba elementów w linii).
+- Wynikowy PDF powstaje w pliku tymczasowym (*.pdf.tmp w folderze result), który zastêpuje plik docelowy dopiero po pomyœlnym zakoñczeniu. W razie b³êdu 
+  nie zostaje uszkodzony PDF, a poprzedni plik wynikowy pozostaje bez zmian.
+- Foldery source i result mog¹ byæ takie same. Plik Ÿród³owy nie jest usuwany, je¿eli source to ten sam folder, co result lub ccopy.
+- Maska (MASK) jest rysowana przed kodami QR, wiêc nie mo¿e ich zas³oniæ. Nie obejmuje strony do³¹czanej, gdy <last-page> = -1.
+- Program zwraca kod wyjœcia 1, gdy nie uda³o siê "ostemplowaæ" ¿adnej faktury z pliku poleceñ (b³¹d krytyczny to nadal -1).

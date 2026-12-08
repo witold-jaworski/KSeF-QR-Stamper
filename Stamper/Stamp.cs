@@ -1,6 +1,8 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.ComponentModel;
 using System.Linq;
+using System.Runtime.InteropServices;
 using System.Text;
 using System.Threading.Tasks;
 using iText.IO.Font.Constants;
@@ -27,26 +29,47 @@ namespace Stamper
 		//Przetwarza PDF
 		//Argumenty:
 		//	srcPath:	ścieżka do pliku PDF, który ma być "ostemplowany"
-		//	dstPath:	ścieżka do wynikowego pliku PDF (jest w tej procedurze tworzony)
-		//	QRtext:		wyrażenie, które ma być zakodowane w kodzie QR
-		//	nrKSeF:		numer KSeF (może być "", gdy nieznany)
-		//	lastPage:	opcjonalny. True, gdy umieszczać na ostatniej stronie 
+		//	dstPath:	ścieżka do wynikowego pliku PDF (jest w tej procedurze tworzony). Może być taka sama, jak srcPath
+		//	item:		elementy linii pliku poleceń, sprawdzone przez CheckItem()
+		//Wynik powstaje w pliku tymczasowym (*.tmp, w folderze wynikowym), który dopiero po pomyślnym zakończeniu zastępuje dstPath.
+		//Dzięki temu w razie błędu nie zostaje tam uszkodzony PDF, a ewentualny poprzedni plik pozostaje nienaruszony.
 		private static void Stamp(string srcPath, string dstPath, string[] item)
 		{
-			PdfReader reader = new PdfReader(srcPath);
-			PdfWriter writer = new PdfWriter(dstPath);
-			PdfDocument pdf = new PdfDocument(reader, writer);
-			Document doc = new Document(pdf);
+			string tmpPath = dstPath + ".tmp";
+			try
+			{
+				//pdf i doc celowo nie są w using: po błędzie ich zamykanie mogłoby zgłosić kolejny wyjątek, zasłaniający ten właściwy.
+				//Do zwolnienia plików wystarczy zamknięcie reader i writer.
+				using (PdfReader reader = new PdfReader(srcPath))
+				using (PdfWriter writer = new PdfWriter(tmpPath))
+				{
+					PdfDocument pdf = new PdfDocument(reader, writer);
+					Document doc = new Document(pdf);
 
-			PlaceQR("INVOICE", pdf, doc, item[1], item[2]); //Kod QR I - zawsze
-			if (item.Length > 3)
-				PlaceQR("CERTIFICATE", pdf, doc, item[3], "CERTYFIKAT"); //Kod QR II - gdy OFFLINE.
-			
-			MaskDate(pdf); //Ewentualne zasłonięcie daty/godziny w nagłówku pierwszej strony
+					MaskDate(pdf); //Ewentualne zasłonięcie daty/godziny w nagłówku. Przed kodami QR, aby ich nie zasłonić
 
-			doc.Close();
-			pdf.Close();
+					PlaceQR("INVOICE", pdf, doc, item[1], item[2]); //Kod QR I - zawsze
+					if (IsOffline(item))
+						PlaceQR("CERTIFICATE", pdf, doc, item[3], "CERTYFIKAT"); //Kod QR II - gdy OFFLINE.
+
+					doc.Close(); //Zamyka także pdf
+				}
+				//File.Move() w .NET Framework nie potrafi zastąpić istniejącego pliku
+				if (!MoveFileEx(tmpPath, dstPath, MOVEFILE_REPLACE_EXISTING))
+					throw new System.IO.IOException($"Nie można zapisać pliku '{dstPath}': {new Win32Exception(Marshal.GetLastWin32Error()).Message}");
+			}
+			catch
+			{
+				try { System.IO.File.Delete(tmpPath); } catch { } //Posprzątaj, ale zgłoś pierwotny błąd
+				throw;
+			}
 		}
+
+		private const int MOVEFILE_REPLACE_EXISTING = 1;
+
+		[DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+		[return: MarshalAs(UnmanagedType.Bool)]
+		private static extern bool MoveFileEx(string existingFileName, string newFileName, int flags);
 
 		//Przetwarza PDF
 		//Argumenty:
@@ -148,8 +171,7 @@ namespace Stamper
 				//
 				//Dlaczego to konieczne: treść z WebView2 zaczyna się od niezbalansowanego
 				//".23999999 0 0 -.23999999 0 792 cm" (skala ~0,24 + odbicie), które BEZ owinięcia
-				//"przecieka" jako CTM. Na 1. stronie ratuje nas kod QR (też owija), ale na kolejnych
-				//stronach QR nie występuje — bez owinięcia prostokąt byłby przeskalowany i przesunięty.
+				//"przecieka" jako CTM — bez owinięcia prostokąt byłby przeskalowany i przesunięty.
 				PdfCanvas canvas = new PdfCanvas(pdf, p);
 
 				canvas.SaveState();

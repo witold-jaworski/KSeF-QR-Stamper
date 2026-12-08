@@ -361,3 +361,11 @@ MigrationBackup/
 
 # Fody - auto-generated XML schema
 FodyWeavers.xsd
+
+# Wyniki testów (sam folder pozostaje w repozytorium)
+/Stamper/Testy/results/*
+!/Stamper/Testy/results/.gitkeep
+
+# Testowe faktury PDF: w repozytorium tylko wizualizacje oficjalnych przykładów KSeF (bez prawdziwych faktur!)
+/Stamper/Testy/pdfs/*
+!/Stamper/Testy/pdfs/[Ff][Aa]_*_Przykład*

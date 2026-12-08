@@ -34,11 +34,17 @@ Przyk³adowe wywo³anie programu:
 stamper.exe "..\..\invoice-list.txt" options verbose
 ```
 
+Kody wyjœcia programu (_exit code_):
+
+* **0** - program zakoñczy³ dzia³anie i "ostemplowa³" co najmniej jedn¹ fakturê (lub plik wejœciowy by³ pusty). Wynik dla ka¿dej z faktur mo¿esz sprawdziæ za pomoc¹ [kronikowania "krok po kroku"](#kronikowanie-krok-po-kroku).
+* **1** - nie uda³o siê "ostemplowaæ" ¿adnej faktury z pliku wejœciowego.
+* **-1** - b³¹d krytyczny (np. brak pliku konfiguracji lub pliku wejœciowego), albo wywo³anie bez argumentów.
+
 ## Plik konfiguracji programu
 
 Domyœlnie plik konfiguracji programu nazywa siê **Stamper.xml** i jest umieszczony w tym samym folderze, co *Stamper.exe*. Za pomoc¹ argumentu linii poleceñ **config** mo¿esz wskazaæ inny plik.
 
-G³ówny element struktury XML konfiguracji nazywa siê **config**. Zawiera ustawienia ogólne, oraz dwie sekcje: **INVOICE** i **CERTIFICATE**, okreœlaj¹ce sposób umieszczenia odpowiednich kodów QR na fakturze. Na przyk³ad:
+G³ówny element struktury XML konfiguracji nazywa siê **config**. Zawiera ustawienia ogólne, oraz dwie sekcje: **INVOICE** i **CERTIFICATE**, okreœlaj¹ce sposób umieszczenia odpowiednich kodów QR na fakturze. Mo¿e tak¿e zawieraæ opcjonaln¹ sekcjê [**MASK**](#sekcja-mask), zas³aniaj¹c¹ wybrany fragment strony. Na przyk³ad:
 
 ```xml
 <?xml version="1.0" encoding="utf-8"?>
@@ -61,6 +67,9 @@ G³ówny element struktury XML konfiguracji nazywa siê **config**. Zawiera ustawie
 	<CERTIFICATE>
 	...
 	</CERTIFICATE>
+	<MASK> <!-- sekcja opcjonalna -->
+	...
+	</MASK>
 </config>
 ```
 
@@ -71,6 +80,13 @@ Elementy obowi¹zkowe **config** to:
 * sekcje **INVOICE** i **CERTIFICATE**.
 >[!TIP]
 >Zwróæ uwagê, ¿e w przedstawionym powy¿ej pliku konfiguracji nie ma katalogu **ccopy**. To parametr opcjonalny, gdy go nie podano, to program nie tworzy duplikatów wynikowych plików PDF.
+
+Foldery **source** i **result** mog¹ byæ takie same. Wtedy "ostemplowany" plik zastêpuje plik Ÿród³owy.
+
+Je¿eli opcjonalny element **RemoveSourcePdf** ma wartoœæ _true_, program usuwa plik Ÿród³owy po "ostemplowaniu" faktury i utworzeniu ewentualnej drugiej kopii (w **ccopy**). Nie robi tego, gdy **source** jest tym samym folderem, co **result** lub **ccopy**, ani gdy nie uda³o siê utworzyæ drugiej kopii.
+
+>[!NOTE]
+>W trakcie przetwarzania w folderze **result** pojawia siê na chwilê plik tymczasowy *{Nazwa pliku faktury}.pdf.tmp*. Dopiero gdy jest kompletny, program zmienia jego nazwê na docelow¹. Dziêki temu w razie b³êdu nie zostaje tam uszkodzony PDF, a ewentualny poprzedni plik wynikowy pozostaje bez zmian. U¿ytkownik, który uruchamia program, musi mieæ w tym folderze tak¿e prawo do zmiany nazw i usuwania plików.
 
 Sk³adnia sekcji **INVOICE** i **CERTIFICATE** jest identyczna. Opisuj¹ po³o¿enie i rozmiar kodu QR na pierwszej lub ostatniej stronie dokumentu PDF. Poni¿ej kodu QR znajduje siê etykieta, o podanej w konfiguracji czcionce. Poni¿ej przyk³ad definicji wymaganego przez KSeF kodu QR:
 
@@ -109,6 +125,30 @@ Sekcja **CERTIFICATE** opisuje drugi kod QR, który ma byæ umieszczany tylko dla 
 >[!TIP]
 >Je¿eli w sekcji **INVOICE** wymuszasz now¹ stronê (_last-page_=-1), to nie rób tego ponownie w sekcji **CERTIFICATE** (ustaw tam _last-page_=1).
 
+### Sekcja MASK
+<a name="sekcja-mask"></a>
+Opcjonalna sekcja **MASK** opisuje bia³y prostok¹t, zas³aniaj¹cy fragment strony. Mo¿na go wykorzystaæ np. do ukrycia daty i godziny, które WebView2 umieszcza w nag³ówku wydruku:
+
+```xml
+	<MASK>
+		<width>100</width> <!-- szerokoœæ prostok¹ta -->
+		<height>30</height> <!-- wysokoœæ prostok¹ta -->
+		<x>0</x> <!-- opcjonalny. Domyœlnie: 0 (lewa krawêdŸ strony) -->
+		<y>0</y> <!-- opcjonalny. Domyœlnie: 0 (górna krawêdŸ strony) -->
+		<all-pages>1</all-pages> <!-- 0 (lub brak): tylko pierwsza strona, 1: wszystkie strony -->
+	</MASK>
+```
+
+Wspó³rzêdne i rozmiary podawaj tak samo, jak dla kodów QR: w punktach, jako liczby ca³kowite, licz¹c od lewego górnego naro¿nika strony. Je¿eli nie ma tej sekcji, albo **width** lub **height** nie jest wiêksze od zera, program niczego nie zas³ania.
+
+Maska jest rysowana przed kodami QR, wiêc nigdy ich nie zas³oni. Nie obejmuje tak¿e dodatkowej strony, do³¹czanej gdy _last-page_=-1.
+
+>[!WARNING]
+>Maska tylko zas³ania tekst, ale nie usuwa go z pliku PDF. Nadal mo¿na go zaznaczyæ i skopiowaæ, wiêc nie u¿ywaj jej do ukrywania poufnych danych.
+
+>[!TIP]
+>Sekcja **MASK** jest w³¹czona w przyk³adowym pliku *Stamper.xml*, do³¹czonym do programu. Usuñ j¹, je¿eli na Twoich fakturach w lewym górnym rogu strony jest coœ, co powinno pozostaæ widoczne (np. logo).
+
 ## Format pliku wejœciowego
 <a name="format-pliku-wejsciowego"></a>
 Plik tekstowy, w którym ka¿da linia zawiera nastêpuj¹ce elementy rozdzielone znakiem tabulacji (ASCII #9):
@@ -120,7 +160,7 @@ Plik tekstowy, w którym ka¿da linia zawiera nastêpuj¹ce elementy rozdzielone zna
 * **numer KSEF**   
   lub, gdy jest jeszcze nieznany, sta³y tekst "OFFLINE".
 * Opcjonalnie: **url do certyfikatu Wystawcy faktury**   
-  Nale¿y go podaæ, je¿eli poprzedni element jest "OFFLINE". (Ten url mo¿na uzyskaæ np. z odp. wywo³ania biblioteki KSeF.Client MF).
+  Trzeba go podaæ, je¿eli poprzedni element to "OFFLINE". Dla faktur z numerem KSeF jest ignorowany. (Ten url mo¿na uzyskaæ np. z odp. wywo³ania biblioteki KSeF.Client MF).
 
 Przyk³adowa zawartoœæ:
 
@@ -129,6 +169,8 @@ FA\_3\_Przyk³ad\_1.pdf	https://ksef-test.mf.gov.pl/client-app/invoice/9999999999
 FA\_3\_Przyk³ad\_10.pdf	https://ksef-test.mf.gov.pl/client-app/invoice/9999999999/15-02-2026/s53ueEjp1GsSNo6JQsCrJqaAtZAol23eNPG8VHm5NQQ	9999999999-20230908-8BEF280C8D35-4D
 FA\_3\_Przyk³ad\_11.pdf	https://ksef-test.mf.gov.pl/client-app/invoice/9999999999/15-03-2026/Kcu1TWt83sGAdGnK9MW4zbQhUAriO3jTgc\_Uml456NE	OFFLINE	https://ksef-test.mf.gov.pl/client-app/certificate/Nip/1234567890/9999999999/2B10A313FDA65344/Kcu1TWt83sGAdGnK9MW4zbQhUAriO3jTgc\_Uml456NE/2r9v45n1QHbJKsJqJOFWLp\_TM67yOgMchIbw9Zc\_vY8FFz\_33obo-pSEJfCaMIXyPgIYjfQwH3WgGiWxX\_wd0A
 ```
+
+Program pomija puste linie. Je¿eli w linii brakuje któregoœ z wymaganych elementów, to odpowiednia faktura nie jest "ostemplowana", a program zg³asza b³¹d i przechodzi do nastêpnej.
 
 ## Kronikowanie "krok po kroku"
 
@@ -151,11 +193,17 @@ Gdy ta informacja jest wpisana, mo¿esz wywo³aæ program z dodatkowym argumentem s
 stamper.exe "..\..\invoice-list.txt" sid 838338
 ```
 
-Tak wywo³any Stamper po przetworzeniu ka¿dej faktury wpisuje w folder *{stepfiles}\\838338\* ma³y plik tekstowy {Nazwa pliku faktury}.done*\* lub *{Nazwa pliku faktury}*<b>.fail</b>. W œrodku jest jedna-dwie linie tekstu, opisuj¹ca wynik przetworzenia tego dokumentu.
+Tak wywo³any Stamper po przetworzeniu ka¿dej faktury wpisuje w folder *{stepfiles}\\838338\* ma³y plik tekstowy {Nazwa pliku faktury}.done*\* lub *{Nazwa pliku faktury}*<b>.fail</b>. W œrodku jest jedna lub kilka linii tekstu, opisuj¹cych wynik przetworzenia tego dokumentu.
 
-Rozszerzenie \***.done** oznacza, ¿e faktura zosta³a poprawnie "ostemplowana".
+Rozszerzenie \***.done** oznacza, ¿e faktura zosta³a poprawnie "ostemplowana" (powsta³ plik wynikowy w folderze **result**). Je¿eli potem nie uda³o siê utworzyæ drugiej kopii (**ccopy**) lub usun¹æ pliku Ÿród³owego (**RemoveSourcePdf**), to w œrodku s¹ dodatkowe linie, zaczynaj¹ce siê od "UWAGA:". Na przyk³ad:
 
-Rozszerzenie \***.fail** sygnalizuje, ¿e "ostemplowanie" siê nie powiod³o. (W œrodku pliku zapewne s¹ jakieœ szczegó³y).
+```
+Oznaczono kodem QR dla '9999999999-20260315-67CB79-348050-3E'
+UWAGA: nie uda³o siê umieœciæ drugiej kopii w '\\serwer\faktury': (opis b³êdu)
+UWAGA: nie usuniêto pliku Ÿród³owego (krok pominiêty)
+```
+
+Rozszerzenie \***.fail** sygnalizuje, ¿e "ostemplowanie" siê nie powiod³o. W œrodku pliku jest opis b³êdu.
 
 Program wywo³uj¹cy mo¿e w trakcie dzia³ania Stamper usuwaæ z katalogu tymczasowego pliki *.done* i *.fail*, które ju¿ odczyta³.
 

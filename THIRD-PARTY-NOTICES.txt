@@ -4,8 +4,9 @@ the MIT License, reproduced below.
 PDFsharp 6.2.4 (https://github.com/empira/PDFsharp)
 Copyright (c) 2001-2026 empira Software GmbH, Troisdorf (Cologne Area), Germany
 
-QRCoder (https://github.com/codebude/QRCoder)
-Copyright (c) 2013-2018 Raffael Herrmann
+QRCoder 1.9.0 (https://github.com/Shane32/QRCoder)
+Copyright (c) 2013-2025 Raffael Herrmann
+Copyright (c) 2024-2025 Shane Krueger
 
 .NET libraries: Microsoft.Bcl.AsyncInterfaces,
 Microsoft.Extensions.DependencyInjection.Abstractions,

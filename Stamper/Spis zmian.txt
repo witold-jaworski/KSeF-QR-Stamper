@@ -70,3 +70,4 @@ Zmiana licencji programu z AGPLv3 na MIT. W zwi¹zku z tym biblioteka iText zosta
 - Czcionki etykiet s¹ teraz osadzane w pliku PDF (wynik jest wiêkszy o ok. 30 KB). Standardowe czcionki PDF s¹ zastêpowane odpowiednikami z Windows 
   (np. Helvetica -> Arial). W elemencie <font> nie mo¿na ju¿ podaæ œcie¿ki do pliku czcionki.
 - PDFsharp nie naprawia uszkodzonych plików PDF (np. z b³êdn¹ tablic¹ xref). iText niektóre z nich naprawia³, a teraz ich wynikiem jest *.fail.
+- Biblioteka QRCoder 1.9.0 z pakietu NuGet (poprzednio: 1.4.3 z do³¹czonego projektu). Kod QR faktury mo¿e mieæ mniej punktów, wiêc przy tym samym rozmiarze s¹ one wiêksze.

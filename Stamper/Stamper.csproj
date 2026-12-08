@@ -52,6 +52,9 @@
     <Reference Include="PdfSharp.System">
       <HintPath>..\packages\PDFsharp-GDI.6.2.4\lib\net462\PdfSharp.System.dll</HintPath>
     </Reference>
+    <Reference Include="QRCoder">
+      <HintPath>..\packages\QRCoder.1.9.0\lib\net40\QRCoder.dll</HintPath>
+    </Reference>
     <Reference Include="System.Buffers">
       <HintPath>..\packages\System.Buffers.4.6.1\lib\net462\System.Buffers.dll</HintPath>
     </Reference>
@@ -124,12 +127,6 @@
     <None Include="Testy\pdfs\FA_3_Przykład_7.pdf" />
     <None Include="Testy\pdfs\FA_3_Przykład_8.pdf" />
     <None Include="Testy\pdfs\FA_3_Przykład_9.pdf" />
-  </ItemGroup>
-  <ItemGroup>
-    <ProjectReference Include="..\..\QRCoder\QRCoder\QRCoder.csproj">
-      <Project>{21b23996-0272-43b5-ad2b-dfa11949e837}</Project>
-      <Name>QRCoder</Name>
-    </ProjectReference>
   </ItemGroup>
   <ItemGroup>
     <Content Include="Spis zmian.txt" />

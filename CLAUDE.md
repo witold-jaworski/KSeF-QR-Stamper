@@ -33,7 +33,7 @@ $ms = 'C:\Program Files\Microsoft Visual Studio\2022\Community\MSBuild\Current\B
 & $ms KSeF-Stamper.sln /p:Configuration=Release
 ```
 
-The pre-build event copies `Stamper.xml` from two folders above the output folder. A build with a different `OutDir` needs a copy of the file there.
+`Stamper.xml` is copied to the output folder on every build (Copy always), so edits made to the copy in `bin` are lost.
 
 Deploy the whole output folder, including `Stamper.exe.config` (it holds the generated binding redirects).
 

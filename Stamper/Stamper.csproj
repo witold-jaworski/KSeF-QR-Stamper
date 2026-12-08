@@ -130,7 +130,9 @@
   </ItemGroup>
   <ItemGroup>
     <Content Include="Spis zmian.txt" />
-    <Content Include="Stamper.xml" />
+    <Content Include="Stamper.xml">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </Content>
     <Content Include="Testy\cmd.txt" />
     <Content Include="Testy\xmls\FA_3_Przykład_1.xml" />
     <Content Include="Testy\xmls\FA_3_Przykład_10.xml" />
@@ -163,7 +165,4 @@
     <Folder Include="Testy\results\" />
   </ItemGroup>
   <Import Project="$(MSBuildToolsPath)\Microsoft.CSharp.targets" />
-  <PropertyGroup>
-    <PreBuildEvent>copy ..\..\Stamper.xml Stamper.xml /Y</PreBuildEvent>
-  </PropertyGroup>
 </Project>

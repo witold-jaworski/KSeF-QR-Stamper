@@ -365,6 +365,7 @@ FodyWeavers.xsd
 # Wyniki testów (sam folder pozostaje w repozytorium)
 /Stamper/Testy/results/*
 !/Stamper/Testy/results/.gitkeep
+/Stamper/Testy/copies/
 
 # Testowe faktury PDF: w repozytorium tylko wizualizacje oficjalnych przykładów KSeF (bez prawdziwych faktur!)
 /Stamper/Testy/pdfs/*

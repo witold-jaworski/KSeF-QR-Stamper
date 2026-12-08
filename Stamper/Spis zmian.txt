@@ -61,3 +61,12 @@ Poprawki obs³ugi b³êdów:
 - Foldery source i result mog¹ byæ takie same. Plik Ÿród³owy nie jest usuwany, je¿eli source to ten sam folder, co result lub ccopy.
 - Maska (MASK) jest rysowana przed kodami QR, wiêc nie mo¿e ich zas³oniæ. Nie obejmuje strony do³¹czanej, gdy <last-page> = -1.
 - Program zwraca kod wyjœcia 1, gdy nie uda³o siê "ostemplowaæ" ¿adnej faktury z pliku poleceñ (b³¹d krytyczny to nadal -1).
+
+2026-12-08
+Wersja: 2.2.0
+Zmiana licencji programu z AGPLv3 na MIT. W zwi¹zku z tym biblioteka iText zosta³a zast¹piona przez PDFsharp 6.2.4 (licencja MIT).
+- Program wymaga .NET Framework 4.7.2 (poprzednio: 4.6.1). Przed aktualizacj¹ usuñ z folderu programu stare pliki *.dll.
+- Format pliku konfiguracji i pliku poleceñ, oraz po³o¿enie kodów QR, etykiet i maski - bez zmian.
+- Czcionki etykiet s¹ teraz osadzane w pliku PDF (wynik jest wiêkszy o ok. 30 KB). Standardowe czcionki PDF s¹ zastêpowane odpowiednikami z Windows 
+  (np. Helvetica -> Arial). W elemencie <font> nie mo¿na ju¿ podaæ œcie¿ki do pliku czcionki.
+- PDFsharp nie naprawia uszkodzonych plików PDF (np. z b³êdn¹ tablic¹ xref). iText niektóre z nich naprawia³, a teraz ich wynikiem jest *.fail.

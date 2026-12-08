@@ -13,7 +13,7 @@ namespace Stamper
 {
 	internal partial class Program
 	{
-		private const string ScreenHeader = "Program nanoszący kody QR faktur KSeF na wskazane pliki PDF. Wersja {0}. Autor: Witold Jaworski, 2023-2025.\nUdostępniony na licencji AGPLv3 (por. https://www.gnu.org/licenses/agpl-3.0.txt).";
+		private const string ScreenHeader = "Program nanoszący kody QR faktur KSeF na wskazane pliki PDF. Wersja {0}. Autor: Witold Jaworski, 2023-2026.\nUdostępniony na licencji MIT (por. plik LICENSE.txt).";
 
 		private const string UsageDetails = @"
 			Argumenty :

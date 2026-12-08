@@ -1,6 +1,6 @@
 # KSeF Stamper
 
-Narzêdzie linii poleceñ, nanosz¹ce na dokumenty PDF faktur kody QR wymagane przez Krajowy System e-Faktur (KSeF). Przystosowane do wsadowego przetwarzania serii dokumentów. Stworzone dla .NET Framework w wersji 4.6.1 lub wy¿szych. Wykorzystuje popularn¹ bibliotekê iText.
+Narzêdzie linii poleceñ, nanosz¹ce na dokumenty PDF faktur kody QR wymagane przez Krajowy System e-Faktur (KSeF). Przystosowane do wsadowego przetwarzania serii dokumentów. Stworzone dla .NET Framework w wersji 4.7.2 lub wy¿szych. Wykorzystuje bibliotekê PDFsharp.
 
 Spis treœci:
 
@@ -120,6 +120,8 @@ Sk³adnia sekcji **INVOICE** i **CERTIFICATE** jest identyczna. Opisuj¹ po³o¿enie
 		</label>
 	</INVOICE>
 ```
+
+Czcionka etykiety (**font**) jest osadzana w wynikowym pliku PDF. Zamiast standardowych czcionek PDF program u¿ywa ich odpowiedników z Windows: "Helvetica" to Arial, "Courier" to Courier New, a "Times" to Times New Roman. Mo¿esz tak¿e podaæ nazwê innej czcionki zainstalowanej w Windows, np. "Verdana" lub "Verdana-Bold". Nie mo¿na podaæ œcie¿ki do pliku czcionki.
 
 Sekcja **CERTIFICATE** opisuje drugi kod QR, który ma byæ umieszczany tylko dla faktu wystawionych w trybie OFFLINE. Jej sk³adnia jest identyczna jak **INVOICE**. Pamiêtaj tylko, ¿e kody QR certyfikatów powinny byæ wiêksze, bo ich url s¹ du¿o d³u¿sze, 
 >[!TIP]

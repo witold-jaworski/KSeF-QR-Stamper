@@ -1,5 +1,6 @@
-GUI Package Manager wyświetla tylko najnowsze wersje pakietów.
-Aby dodać starszą wersję iText (7.2.5) użyłem polecenia w konsoli Package Manager:
+UWAGA: nie aktualizuj pakietu PDFsharp-GDI powyżej wersji 6.2.4!
+To ostatnia stabilna wersja na licencji MIT. Od wersji 6.5.0 PDFsharp jest udostępniany na licencji AGPL (lub komercyjnej).
+Wersja jest zablokowana w pliku packages.config (allowedVersions="[6.2.4]").
 
-PM> Install-Package iText7 --Version 7.2.5
-
+Pakiet System.Security.Cryptography.Pkcs (zależność PDFsharp, potrzebna tylko do podpisywania plików PDF) jest celowo pominięty,
+bo wersja 8.0.1 ma znane luki bezpieczeństwa.

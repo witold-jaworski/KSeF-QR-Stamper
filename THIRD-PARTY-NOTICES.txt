@@ -9,7 +9,8 @@ Copyright (c) 2013-2018 Raffael Herrmann
 
 .NET libraries: Microsoft.Bcl.AsyncInterfaces,
 Microsoft.Extensions.DependencyInjection.Abstractions,
-Microsoft.Extensions.Logging.Abstractions, System.Buffers, System.Memory,
+Microsoft.Extensions.Logging.Abstractions, System.Buffers,
+System.Diagnostics.DiagnosticSource, System.Memory,
 System.Numerics.Vectors, System.Runtime.CompilerServices.Unsafe,
 System.Threading.Tasks.Extensions (https://github.com/dotnet)
 Copyright (c) .NET Foundation and Contributors

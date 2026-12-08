@@ -131,7 +131,7 @@
   <ItemGroup>
     <Content Include="Spis zmian.txt" />
     <Content Include="Stamper.xml">
-      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </Content>
     <Content Include="Testy\cmd.txt" />
     <Content Include="Testy\xmls\FA_3_Przykład_1.xml" />

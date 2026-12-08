@@ -33,7 +33,7 @@ $ms = 'C:\Program Files\Microsoft Visual Studio\2022\Community\MSBuild\Current\B
 & $ms KSeF-Stamper.sln /p:Configuration=Release
 ```
 
-`Stamper.xml` is copied to the output folder on every build (Copy always), so edits made to the copy in `bin` are lost.
+`Stamper.xml` is copied to the output folder with "Copy if newer" (the author's choice), so a copy edited in `bin` stays until the project's file changes.
 
 Deploy the whole output folder, including `Stamper.exe.config` (it holds the generated binding redirects).
 

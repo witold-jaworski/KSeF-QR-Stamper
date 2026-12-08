@@ -43,7 +43,7 @@
 	</INVOICE>
 	<CERTIFICATE>
 		<last-page>0</last-page>
-		<!-- 0, jeżeli na pierwszej stronie, 1 jeżeli na ostatniej -->
+		<!-- 0, jeżeli na pierwszej stronie, 1 jeżeli na ostatniej (powinno być zgodne z INVOICE.last-page, gdy tam jest -1, to tu 1) -->
 		<QR>
 			<!-- Kwadratowy kod QR -->
 			<x>285</x>

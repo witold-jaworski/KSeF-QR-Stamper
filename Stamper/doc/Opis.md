@@ -110,10 +110,12 @@ Sk³adnia sekcji **INVOICE** i **CERTIFICATE** jest identyczna. Opisuj¹ po³o¿enie
 		<label>
 			<!-- Numer KSEF / OFFLINE -->
 			<font>Helvetica-Bold</font>
-			<!-- Najlepiej uzywaj nazw standardowych fontów PDF: "Helvetica", "Courier", "Times-Roman", ... 
-										Mo¿liwe s¹ tak¿e ich "mutacje": "Helvetica-Bold", "Courier-Bold", "Times-Bold". 
-										Uwaga: jest ró¿nica w nazwach czcionek pochylonych:. 
-										S¹: "Courier-Oblique", "Helvetica-Oblique" i "Times-Italic" -->
+			<!-- Nazwa czcionki zainstalowanej w Windows, np. "Arial", "Verdana", "Times New Roman".
+				 Styl podaj po myœlniku: "Arial-Bold", "Arial-Italic", "Arial-BoldItalic".
+				 Nadal dzia³aj¹ nazwy standardowych fontów PDF: "Helvetica" (= Arial), "Courier" (= Courier New), "Times-Roman" (= Times New Roman)
+				 i ich "mutacje": "Helvetica-Bold", "Courier-Bold", "Times-Bold". Uwaga: jest ró¿nica w nazwach standardowych fontów pochylonych.
+				 S¹: "Courier-Oblique", "Helvetica-Oblique", ale "Times-Italic".
+				 Gdy na komputerze nie ma podanej czcionki, wynikiem jest *.fail -->
 			<points>8</points> 	<!-- rozmiar czcionki -->
 			<yoffset>15</yoffset>
 			<!-- dodatkowe przesuniêcie tekstu do do³u. Dostosuj do czcionki i ewentualnego zawiniêcia tekstu -->

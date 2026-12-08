@@ -31,10 +31,12 @@
 		<label>
 			<!-- Numer KSEF / OFFLINE -->
 			<font>Helvetica-Bold</font>
-			<!-- Najlepiej uzywaj nazw standardowych fontów PDF: "Helvetica", "Courier", "Times-Roman", ... 
-										Możliwe są także ich "mutacje": "Helvetica-Bold", "Courier-Bold", "Times-Bold". 
-										Uwaga: jest różnica w nazwach czcionek pochylonych:. 
-										Są: "Courier-Oblique", "Helvetica-Oblique" i "Times-Italic" -->
+			<!-- Nazwa czcionki zainstalowanej w Windows, np. "Arial", "Verdana", "Times New Roman".
+				 Styl podaj po myślniku: "Arial-Bold", "Arial-Italic", "Arial-BoldItalic".
+				 Nadal działają nazwy standardowych fontów PDF: "Helvetica" (= Arial), "Courier" (= Courier New), "Times-Roman" (= Times New Roman)
+				 i ich "mutacje": "Helvetica-Bold", "Courier-Bold", "Times-Bold". Uwaga: jest różnica w nazwach standardowych fontów pochylonych.
+				 Są: "Courier-Oblique", "Helvetica-Oblique", ale "Times-Italic".
+				 Gdy na komputerze nie ma podanej czcionki, wynikiem jest *.fail -->
 			<points>8</points>
 			<!-- rozmiar czcionki -->
 			<yoffset>15</yoffset>
@@ -54,10 +56,12 @@
 		<label>
 			<!-- Numer KSEF / OFFLINE -->
 			<font>Helvetica-Bold</font>
-			<!-- Najlepiej uzywaj nazw standardowych fontów PDF: "Helvetica", "Courier", "Times-Roman", ... 
-										Możliwe są także ich "mutacje": "Helvetica-Bold", "Courier-Bold", "Times-Bold". 
-										Uwaga: jest różnica w nazwach czcionek pochylonych:. 
-										Są: "Courier-Oblique", "Helvetica-Oblique" i "Times-Italic" -->
+			<!-- Nazwa czcionki zainstalowanej w Windows, np. "Arial", "Verdana", "Times New Roman".
+				 Styl podaj po myślniku: "Arial-Bold", "Arial-Italic", "Arial-BoldItalic".
+				 Nadal działają nazwy standardowych fontów PDF: "Helvetica" (= Arial), "Courier" (= Courier New), "Times-Roman" (= Times New Roman)
+				 i ich "mutacje": "Helvetica-Bold", "Courier-Bold", "Times-Bold". Uwaga: jest różnica w nazwach standardowych fontów pochylonych.
+				 Są: "Courier-Oblique", "Helvetica-Oblique", ale "Times-Italic".
+				 Gdy na komputerze nie ma podanej czcionki, wynikiem jest *.fail -->
 			<points>8</points>
 			<!-- rozmiar czcionki -->
 			<yoffset>5</yoffset> <!-- dodatkowe przesunięcie tekstu do dołu. Tutaj zawsze ejst tylko jedna linia, bo tekst jest stały -->

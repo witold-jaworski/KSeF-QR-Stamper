@@ -1,21 +1,11 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.ComponentModel;
-using System.Linq;
 using System.Runtime.InteropServices;
-using System.Text;
-using System.Threading.Tasks;
-using iText.IO.Font.Constants;
-using iText.IO.Font.Otf;
-using iText.IO.Image;
-using iText.Kernel.Font;
-using iText.Kernel.Geom;
-using iText.Kernel.Pdf;
-using iText.Kernel.Pdf.Action;
-using iText.Kernel.Pdf.Canvas;
-using iText.Layout;
-using iText.Layout.Element;
-using iText.Layout.Properties;
+using PdfSharp;
+using PdfSharp.Drawing;
+using PdfSharp.Pdf;
+using PdfSharp.Pdf.IO;
 using QRCoder;
 
 namespace Stamper
@@ -23,6 +13,7 @@ namespace Stamper
 
 
 	//Metody związane bezpośrednio z modyfikacją pliku PDF i tworzeniem kodu QR
+	//Uwaga: XGraphics liczy współrzędne od LEWEGO GÓRNEGO narożnika strony (tak samo, jak plik konfiguracji)
 	internal partial class Program
 	{
 
@@ -38,21 +29,15 @@ namespace Stamper
 			string tmpPath = dstPath + ".tmp";
 			try
 			{
-				//pdf i doc celowo nie są w using: po błędzie ich zamykanie mogłoby zgłosić kolejny wyjątek, zasłaniający ten właściwy.
-				//Do zwolnienia plików wystarczy zamknięcie reader i writer.
-				using (PdfReader reader = new PdfReader(srcPath))
-				using (PdfWriter writer = new PdfWriter(tmpPath))
+				using (PdfDocument pdf = PdfReader.Open(srcPath, PdfDocumentOpenMode.Modify))
 				{
-					PdfDocument pdf = new PdfDocument(reader, writer);
-					Document doc = new Document(pdf);
-
 					MaskDate(pdf); //Ewentualne zasłonięcie daty/godziny w nagłówku. Przed kodami QR, aby ich nie zasłonić
 
-					PlaceQR("INVOICE", pdf, doc, item[1], item[2]); //Kod QR I - zawsze
+					PlaceQR("INVOICE", pdf, item[1], item[2]); //Kod QR I - zawsze
 					if (IsOffline(item))
-						PlaceQR("CERTIFICATE", pdf, doc, item[3], "CERTYFIKAT"); //Kod QR II - gdy OFFLINE.
+						PlaceQR("CERTIFICATE", pdf, item[3], "CERTYFIKAT"); //Kod QR II - gdy OFFLINE.
 
-					doc.Close(); //Zamyka także pdf
+					pdf.Save(tmpPath);
 				}
 				//File.Move() w .NET Framework nie potrafi zastąpić istniejącego pliku
 				if (!MoveFileEx(tmpPath, dstPath, MOVEFILE_REPLACE_EXISTING))
@@ -71,71 +56,114 @@ namespace Stamper
 		[return: MarshalAs(UnmanagedType.Bool)]
 		private static extern bool MoveFileEx(string existingFileName, string newFileName, int flags);
 
-		//Przetwarza PDF
+		//Umieszcza na stronie kod QR wraz z etykietą
 		//Argumenty:
-		//	srcPath:	ścieżka do pliku PDF, który ma być "ostemplowany"
-		//	dstPath:	ścieżka do wynikowego pliku PDF (jest w tej procedurze tworzony)
+		//	QrType:		nazwa sekcji konfiguracji: "INVOICE" lub "CERTIFICATE"
+		//	pdf:		modyfikowany dokument
 		//	QRtext:		wyrażenie, które ma być zakodowane w kodzie QR
-		//	nrKSeF:		numer KSeF (może być "", gdy nieznany)
-		//	lastPage:	opcjonalny. True, gdy umieszczać na ostatniej stronie 
-		private static void PlaceQR(string QrType, PdfDocument pdf, Document doc, string QRtext, string label)
+		//	label:		etykieta, umieszczana pod kodem QR
+		private static void PlaceQR(string QrType, PdfDocument pdf, string QRtext, string label)
 		{
-			int x;
-			int y;
-			int page = 1;
 			Int32.TryParse(Cnf($"{QrType}/last-page"), out int lastPage);
 
-			ImageData code = CreateQRCode(QRtext);
-
-			float QRsize = Int32.Parse(Cnf($"{QrType}/QR/size"));
-			x = Int32.Parse(Cnf($"{QrType}/QR/x"));
-			y = Int32.Parse(Cnf($"{QrType}/QR/y"));
-			
+			int QRsize = Int32.Parse(Cnf($"{QrType}/QR/size"));
+			int x = Int32.Parse(Cnf($"{QrType}/QR/x"));
+			int y = Int32.Parse(Cnf($"{QrType}/QR/y"));
 
 			if (lastPage < 0) //Dodaj nową stronę
 			{
-				doc.Add(new AreaBreak(AreaBreakType.LAST_PAGE)); //Pojęcia nie mam, dlaczego musi wystąpić ta linia.
-				doc.Add(new AreaBreak(AreaBreakType.NEXT_PAGE));
-				doc.Add(new Paragraph("Krajowy System e-Faktur:")); //i musi być dodany niepusty paragraf, bo nie będzie strony!
+				PdfPage added = pdf.AddPage();
+				added.Size = PageSize.A4;
+				using (XGraphics gfx = XGraphics.FromPdfPage(added))
+					gfx.DrawString("Krajowy System e-Faktur:", CreateFont("Helvetica", 12), XBrushes.Black, 36, 53);
 			}
 
-			if (lastPage != 0) page = pdf.GetNumberOfPages();
-			var box = pdf.GetPage(page).GetPageSize();
+			PdfPage page = pdf.Pages[lastPage != 0 ? pdf.PageCount - 1 : 0];
 
-			if (label != "")
+			//Append: XGraphics rysuje NA WIERZCHU istniejącej treści strony, po owinięciu jej w q/Q (por. uwagi w MaskDate)
+			using (XGraphics gfx = XGraphics.FromPdfPage(page, XGraphicsPdfPageOptions.Append))
+			using (System.Drawing.Bitmap bitmap = CreateQRCode(QRtext))
+			using (XImage code = XImage.FromGdiPlusImage(bitmap))
 			{
+				code.Interpolate = false; //Bez wygładzania: krawędzie kodu QR mają być ostre
+				gfx.DrawImage(code, x, y, QRsize, QRsize);
+
 				int points = Int32.Parse(Cnf($"{QrType}/label/points"));
 				int yoffset = Int32.Parse(Cnf($"{QrType}/label/yoffset"));
-				string font = Cnf($"{QrType}/label/font");
+				XFont font = CreateFont(Cnf($"{QrType}/label/font"), points);
 
-				Paragraph par = new Paragraph();
-				par.SetFont(PdfFontFactory.CreateFont(font));
-				par.SetFontSize(points);
-				par.SetFontColor(iText.Kernel.Colors.ColorConstants.BLACK);
-				par.SetFixedPosition(page, x, box.GetHeight() - (y + QRsize + points + yoffset), QRsize);
-				par.SetTextAlignment(TextAlignment.CENTER);
-				par.Add(label);
-				par.SetProperty(Property.ACTION, PdfAction.CreateURI(QRtext));
-				doc.Add(par);
+				//Dolna krawędź etykiety jest stała: gdy tekst ma kilka linii, to "rośnie" w górę.
+				List<string> lines = WrapLabel(gfx, font, label, QRsize);
+				double lineHeight = points * LabelLeading;
+				double bottom = y + QRsize + points + yoffset;
+				double top = bottom - lines.Count * lineHeight;
+				for (int i = 0; i < lines.Count; i++)
+					gfx.DrawString(lines[i], font, XBrushes.Black, x + QRsize / 2.0, bottom - (lines.Count - 1 - i) * lineHeight - points * LabelDescent, XStringFormats.BaseLineCenter);
+
+				XRect link = gfx.Transformer.WorldToDefaultPage(new XRect(x, top, QRsize, bottom - top));
+				page.AddWebLink(new PdfRectangle(link), QRtext).Flags = PdfSharp.Pdf.Annotations.PdfAnnotationFlags.Print;
 			}
-
-			PdfCanvas overlay = new PdfCanvas(pdf, page);
-
-			overlay.AddImageFittedIntoRectangle(code, new iText.Kernel.Geom.Rectangle(x, box.GetHeight() - y - QRsize, QRsize, QRsize), false);
 		}
 
-		//Zwraca tekst przetworzony na kod QR w postaci obrazu iText
+		private const double LabelLeading = 1.5; //wysokość linii etykiety (wielokrotność rozmiaru czcionki)
+		private const double LabelDescent = 0.4375; //odległość linii bazowej od dolnej krawędzi linii (j.w.)
+
+		//Dzieli etykietę na linie, mieszczące się w podanej szerokości. Dzieli po spacjach i myślnikach (numer KSeF)
+		//Argumenty:
+		//	gfx, font:	do wyznaczenia szerokości tekstu
+		//	text:		tekst etykiety
+		//	width:		dostępna szerokość, w pt
+		private static List<string> WrapLabel(XGraphics gfx, XFont font, string text, double width)
+		{
+			var lines = new List<string>();
+			string line = "";
+			foreach (string part in System.Text.RegularExpressions.Regex.Split(text, @"(?<=[-\s])"))
+			{
+				if (line != "" && gfx.MeasureString((line + part).TrimEnd(), font).Width > width)
+				{
+					lines.Add(line.TrimEnd());
+					line = "";
+				}
+				line += part;
+			}
+			lines.Add(line.TrimEnd());
+			return lines;
+		}
+
+		//Zwraca czcionkę o podanej nazwie i rozmiarze
+		//Argumenty:
+		//	name:	nazwa standardowej czcionki PDF (np. "Helvetica-Bold", "Times-Italic") lub czcionki Windows (np. "Verdana-Bold")
+		//	points:	rozmiar
+		//PDFsharp osadza w pliku czcionki Windows, więc standardowe czcionki PDF są zastępowane ich odpowiednikami
+		private static XFont CreateFont(string name, double points)
+		{
+			string[] parts = name.Trim().Split(new[] { '-' }, 2);
+			string family = parts[0];
+			string variant = parts.Length > 1 ? parts[1].ToLower() : "";
+
+			switch (family.ToLower())
+			{
+				case "helvetica": family = "Arial"; break;
+				case "courier": family = "Courier New"; break;
+				case "times": family = "Times New Roman"; break;
+			}
+
+			XFontStyleEx style = XFontStyleEx.Regular;
+			if (variant.Contains("bold")) style |= XFontStyleEx.Bold;
+			if (variant.Contains("oblique") || variant.Contains("italic")) style |= XFontStyleEx.Italic;
+			return new XFont(family, points, style);
+		}
+
+		//Zwraca tekst przetworzony na obraz kodu QR
 		//Argumenty:
 		//	text:	tekst, który ma być zakodowany w kodzie QR
 		//Procedura pomocnicza, dodana dla większej czytelności kodu
-		private static ImageData CreateQRCode(string text)
+		private static System.Drawing.Bitmap CreateQRCode(string text)
 		{
-
-			QRCodeGenerator codeGenerator = new QRCodeGenerator();
-			QRCodeData codeData = codeGenerator.CreateQrCode(text, QRCodeGenerator.ECCLevel.Q);
-			QRCode code = new QRCode(codeData);
-			System.Drawing.Image img = code.GetGraphic(PixelsPerQRdot);
-			return ImageDataFactory.Create(img, null);
+			using (QRCodeGenerator codeGenerator = new QRCodeGenerator())
+			using (QRCodeData codeData = codeGenerator.CreateQrCode(text, QRCodeGenerator.ECCLevel.Q))
+			using (QRCode code = new QRCode(codeData))
+				return code.GetGraphic(PixelsPerQRdot);
 		}
 
 		//Zasłania datę/godzinę w nagłówku białym prostokątem.
@@ -159,30 +187,18 @@ namespace Stamper
 
 			//Zakres stron: 0 (domyślnie) → tylko 1. strona; wartość != 0 → wszystkie strony.
 			Int32.TryParse(Cnf("MASK/all-pages", "0"), out int allPages);
-			int lastPage = (allPages != 0) ? pdf.GetNumberOfPages() : 1;
+			int count = (allPages != 0) ? pdf.PageCount : 1;
 
-			for (int p = 1; p <= lastPage; p++)
+			for (int p = 0; p < count; p++)
 			{
-				Rectangle box = pdf.GetPage(p).GetPageSize(); //Rozmiar liczony osobno dla każdej strony.
-
-				//WAŻNE: używamy new PdfCanvas(pdf, p) — tak samo jak przy kodzie QR.
-				//Ten konstruktor OWIJA istniejącą treść strony w q/Q, więc rysujemy zawsze
+				//WAŻNE: opcja Append OWIJA istniejącą treść strony w q/Q, więc rysujemy zawsze
 				//w DOMYŚLNEJ przestrzeni użytkownika (CTM = jednostkowa) i NA WIERZCHU nagłówka.
 				//
 				//Dlaczego to konieczne: treść z WebView2 zaczyna się od niezbalansowanego
 				//".23999999 0 0 -.23999999 0 792 cm" (skala ~0,24 + odbicie), które BEZ owinięcia
 				//"przecieka" jako CTM — bez owinięcia prostokąt byłby przeskalowany i przesunięty.
-				PdfCanvas canvas = new PdfCanvas(pdf, p);
-
-				canvas.SaveState();
-				canvas.SetFillColor(iText.Kernel.Colors.ColorConstants.WHITE);
-				//Argumenty: x, y, szerokość, wysokość. Początek układu w LEWYM DOLNYM rogu, y rośnie w górę.
-				//y z konfiguracji to odległość od GÓRNEJ krawędzi do górnego boku maski,
-				//więc dolny bok maski = wysokość_strony - y - wysokość_maski.
-				canvas.Rectangle(x, box.GetHeight() - y - height, width, height);
-				canvas.Fill();
-				canvas.RestoreState();
-				canvas.Release(); //Zwolnienie zasobów kanwy (zalecane po zakończeniu pracy).
+				using (XGraphics gfx = XGraphics.FromPdfPage(pdf.Pages[p], XGraphicsPdfPageOptions.Append))
+					gfx.DrawRectangle(XBrushes.White, x, y, width, height);
 			}
 		}
 

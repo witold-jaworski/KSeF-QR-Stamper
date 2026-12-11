@@ -11,11 +11,12 @@ This repository is public. Never commit real invoices, customer names or local p
 - `Stamper/StepfileLogger.cs`: `*.done` / `*.fail` files for the Connector
 - `Stamper/Stamper.xml`: default configuration; the `config` argument selects another file (intended use: one file per layout)
 - `Stamper/doc/Opis.md`: user documentation; `Stamper/Spis zmian.txt`: changelog, newest entry last
-- `Publishing/Publish-Release.ps1` (started by `Publishing/Publish.bat`): builds Release in a temporary `Publishing/Releases/build/`, zips it to `Publishing/Releases/KSeF-Stamper-<version>.zip` and publishes a GitHub release with tag `v<version>`; the notes come from the version's entry in `Spis zmian.txt`. `-DryRun` only builds and zips. The author runs the real publish. `Publishing/Releases/` is ignored by Git and keeps only the zips, as a local archive.
+- `publishing/Publish-Release.ps1` (started by `publishing/Publish.bat`): builds Release in a temporary `publishing/Releases/build/`, zips it to `publishing/Releases/KSeF-Stamper-<version>.zip` and publishes a GitHub release with tag `v<version>`; the notes come from the version's entry in `Spis zmian.txt`. `-DryRun` only builds and zips. The author runs the real publish. `publishing/Releases/` is ignored by Git and keeps only the zips, as a local archive.
 
 ## Conventions
 
 - Code comments, program messages, documentation, changelog and commit messages are in Polish. The author talks to Claude in English.
+- Folder names in the repository root: project folders start with a capital letter (`Stamper`), auxiliary ones with a lowercase letter (`publishing`, `packages`). Subfolders are not covered (`publishing/Releases`, `Stamper/Testy`). On a case-only rename use `git mv` through a temporary name: Git here ignores case.
 - C# is indented with tabs. Each method has a comment above it describing its purpose and arguments (`//Argumenty:`).
 - Line endings are CRLF. Encodings differ, so keep each file's own:
   - **windows-1250**: `Stamper/Spis zmian.txt`, `Stamper/Testy/*.txt`

@@ -7,12 +7,12 @@
 	1. Kontrola: gałąź master, brak niezatwierdzonych zmian (poza Stamper/Testy), master zgodny z origin/master,
 	   brak znacznika (tag) dla tej wersji, dostępny i zalogowany GitHub CLI (gh).
 	2. Numer wersji z Stamper/Properties/AssemblyInfo.cs, opis zmian z "Stamper/Spis zmian.txt".
-	3. Kompilacja Release do tymczasowego folderu Publishing/Releases/build (nie do bin/Release, aby nie zabrać starych plików).
-	4. Plik Publishing/Releases/KSeF-Stamper-<wersja>.zip (wynik kompilacji i doc/Opis.md).
+	3. Kompilacja Release do tymczasowego folderu publishing/Releases/build (nie do bin/Release, aby nie zabrać starych plików).
+	4. Plik publishing/Releases/KSeF-Stamper-<wersja>.zip (wynik kompilacji i doc/Opis.md).
 	5. Znacznik v<wersja> (wysłany do origin) i wydanie na GitHub z plikiem ZIP.
 	Folder build jest usuwany na końcu (pozostaje po -DryRun lub gdy nie powiodło się utworzenie wydania: zawiera wtedy jego opis,
 	notes.md). W folderze Releases zostają tylko pliki ZIP; jest on pomijany przez Git (.gitignore).
-	Skrypt leży w podfolderze Publishing repozytorium i może być uruchamiany z dowolnego folderu.
+	Skrypt leży w podfolderze publishing repozytorium i może być uruchamiany z dowolnego folderu.
 
 .PARAMETER DryRun
 	Tylko kroki 1-4 (bez kontroli gh, znacznika i publikacji). Pozwala sprawdzić wynik przed publikacją.

@@ -11,7 +11,7 @@ This repository is public. Never commit real invoices, customer names or local p
 - `Stamper/StepfileLogger.cs`: `*.done` / `*.fail` files for the Connector
 - `Stamper/Stamper.xml`: default configuration; the `config` argument selects another file (intended use: one file per layout)
 - `Stamper/doc/Opis.md`: user documentation; `Stamper/Spis zmian.txt`: changelog, newest entry last
-- `Publish-Release.ps1`: builds Release into `Releases/<version>/`, zips it and publishes a GitHub release with tag `v<version>`; the notes come from the version's entry in `Spis zmian.txt`. `-DryRun` only builds and zips. The author runs the real publish.
+- `Publishing/Publish-Release.ps1` (started by `Publishing/Publish.bat`): builds Release in a temporary `Publishing/Releases/build/`, zips it to `Publishing/Releases/KSeF-Stamper-<version>.zip` and publishes a GitHub release with tag `v<version>`; the notes come from the version's entry in `Spis zmian.txt`. `-DryRun` only builds and zips. The author runs the real publish. `Publishing/Releases/` is ignored by Git and keeps only the zips, as a local archive.
 
 ## Conventions
 

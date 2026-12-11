@@ -7,13 +7,17 @@
 	1. Kontrola: gałąź master, brak niezatwierdzonych zmian (poza Stamper/Testy), master zgodny z origin/master,
 	   brak znacznika (tag) dla tej wersji, dostępny i zalogowany GitHub CLI (gh).
 	2. Numer wersji z Stamper/Properties/AssemblyInfo.cs, opis zmian z "Stamper/Spis zmian.txt".
-	3. Kompilacja Release do nowego folderu Releases/<wersja>/Stamper (nie do bin/Release, aby nie zabrać starych plików).
-	4. Plik Releases/KSeF-Stamper-<wersja>.zip (wynik kompilacji i doc/Opis.md).
+	3. Kompilacja Release do tymczasowego folderu Publishing/Releases/build (nie do bin/Release, aby nie zabrać starych plików).
+	4. Plik Publishing/Releases/KSeF-Stamper-<wersja>.zip (wynik kompilacji i doc/Opis.md).
 	5. Znacznik v<wersja> (wysłany do origin) i wydanie na GitHub z plikiem ZIP.
-	Folder Releases jest pomijany przez Git (.gitignore).
+	Folder build jest usuwany na końcu (pozostaje po -DryRun lub gdy nie powiodło się utworzenie wydania: zawiera wtedy jego opis,
+	notes.md). W folderze Releases zostają tylko pliki ZIP; jest on pomijany przez Git (.gitignore).
+	Skrypt leży w podfolderze Publishing repozytorium i może być uruchamiany z dowolnego folderu.
 
 .PARAMETER DryRun
 	Tylko kroki 1-4 (bez kontroli gh, znacznika i publikacji). Pozwala sprawdzić wynik przed publikacją.
+	Niespełnione warunki z kroku 1 są wtedy tylko ostrzeżeniami. Plik ZIP powstaje w folderze Releases/build
+	(nie zastępuje archiwalnego pliku w Releases), który pozostaje do następnego uruchomienia skryptu.
 
 .PARAMETER Yes
 	Nie pytaj o potwierdzenie przed utworzeniem znacznika i wydania.
@@ -29,7 +33,15 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
-Set-Location -LiteralPath $PSScriptRoot
+$repoRoot = Split-Path -Parent $PSScriptRoot
+$outDir = Join-Path $PSScriptRoot 'Releases'
+$workDir = Join-Path $outDir 'build'
+Set-Location -LiteralPath $repoRoot
+
+#Usuwa tymczasowy folder kompilacji (Releases/build)
+function Remove-WorkDir {
+	if (Test-Path -LiteralPath $workDir) { Remove-Item -LiteralPath $workDir -Recurse -Force }
+}
 
 #Przerywa skrypt z komunikatem błędu
 #Argumenty:
@@ -37,6 +49,14 @@ Set-Location -LiteralPath $PSScriptRoot
 function Stop-Release([string]$message) {
 	Write-Host "BŁĄD: $message" -ForegroundColor Red
 	exit 1
+}
+
+#Zgłasza niespełniony warunek publikacji: w trybie -DryRun jako ostrzeżenie, w przeciwnym razie jako błąd (Stop-Release)
+#Argumenty:
+#	message: opis niespełnionego warunku
+function Stop-OrWarn([string]$message) {
+	if ($DryRun) { Write-Host "UWAGA: $message" -ForegroundColor Yellow }
+	else { Stop-Release $message }
 }
 
 #Wypisuje nagłówek kolejnego kroku
@@ -82,7 +102,7 @@ function Get-Version {
 #Argumenty:
 #	version: numer wersji
 function Get-ReleaseNotes([string]$version) {
-	$lines = [IO.File]::ReadAllLines((Join-Path $PSScriptRoot 'Stamper\Spis zmian.txt'), [Text.Encoding]::GetEncoding(1250))
+	$lines = [IO.File]::ReadAllLines((Join-Path $repoRoot 'Stamper\Spis zmian.txt'), [Text.Encoding]::GetEncoding(1250))
 	$start = [Array]::IndexOf($lines, "Wersja: $version")
 	if ($start -lt 0) { Stop-Release "w pliku 'Spis zmian.txt' nie ma wpisu 'Wersja: $version'." }
 	$notes = New-Object System.Collections.Generic.List[string]
@@ -99,25 +119,25 @@ function Get-ReleaseNotes([string]$version) {
 #--- 1. Kontrola stanu repozytorium ---
 Write-Step 'Kontrola repozytorium'
 $branch = (Invoke-Git @('rev-parse', '--abbrev-ref', 'HEAD')).Trim()
-if ($branch -ne 'master') { Stop-Release "bieżąca gałąź to '$branch', a powinna być 'master'." }
+if ($branch -ne 'master') { Stop-OrWarn "bieżąca gałąź to '$branch', a powinna być 'master'." }
 
 #Zmiany w Stamper/Testy (np. cmd.txt) nie wpływają na kompilację, więc są dopuszczalne
 $dirty = @(Invoke-Git @('status', '--porcelain', '--untracked-files=no')) |
 	Where-Object { $_ -and $_.Substring(3) -notlike 'Stamper/Testy/*' -and $_.Substring(3) -notlike '"Stamper/Testy/*' }
-if ($dirty) { Stop-Release ("niezatwierdzone zmiany:`n" + ($dirty -join "`n")) }
+if ($dirty) { Stop-OrWarn ("niezatwierdzone zmiany:`n" + ($dirty -join "`n")) }
 
 Invoke-Git @('fetch', '--quiet', 'origin') | Out-Null
 $head = (Invoke-Git @('rev-parse', 'HEAD')).Trim()
 $remote = (Invoke-Git @('rev-parse', 'origin/master')).Trim()
-if ($head -ne $remote) { Stop-Release 'master różni się od origin/master (wyślij lub pobierz zmiany).' }
+if ($head -ne $remote) { Stop-OrWarn 'master różni się od origin/master (wyślij lub pobierz zmiany).' }
 
 $version = Get-Version
 $tag = "v$version"
 $notes = Get-ReleaseNotes $version
 Write-Host "Wersja: $version (znacznik $tag, commit $($head.Substring(0, 7)))"
 
-if (@(Invoke-Git @('tag', '--list', $tag)).Count -gt 0) { Stop-Release "znacznik $tag już istnieje lokalnie." }
-if (@(Invoke-Git @('ls-remote', '--tags', 'origin', "refs/tags/$tag")).Count -gt 0) { Stop-Release "znacznik $tag już istnieje na GitHub." }
+if (@(Invoke-Git @('tag', '--list', $tag)).Count -gt 0) { Stop-OrWarn "znacznik $tag już istnieje lokalnie." }
+if (@(Invoke-Git @('ls-remote', '--tags', 'origin', "refs/tags/$tag")).Count -gt 0) { Stop-OrWarn "znacznik $tag już istnieje na GitHub." }
 
 if (-not $DryRun) {
 	if (-not (Get-Command gh -ErrorAction SilentlyContinue)) { Stop-Release 'brak GitHub CLI (gh). Instalacja: winget install GitHub.cli' }
@@ -127,9 +147,8 @@ if (-not $DryRun) {
 
 #--- 2. Kompilacja ---
 Write-Step 'Kompilacja Release'
-$releaseDir = Join-Path $PSScriptRoot "Releases\$version"
-$buildDir = Join-Path $releaseDir 'Stamper'
-if (Test-Path -LiteralPath $releaseDir) { Remove-Item -LiteralPath $releaseDir -Recurse -Force }
+$buildDir = Join-Path $workDir 'Stamper'
+Remove-WorkDir
 New-Item -ItemType Directory -Path $buildDir | Out-Null
 
 $msbuild = Get-MSBuild
@@ -146,7 +165,9 @@ Copy-Item -LiteralPath 'Stamper\doc\Opis.md' -Destination $buildDir
 
 #--- 3. Plik ZIP ---
 Write-Step 'Pakowanie'
-$zip = Join-Path $PSScriptRoot "Releases\KSeF-Stamper-$version.zip"
+#W trybie -DryRun plik ZIP powstaje w folderze build, aby nie zastąpić archiwalnego pliku w Releases
+if ($DryRun) { $zip = Join-Path $workDir "KSeF-Stamper-$version.zip" }
+else { $zip = Join-Path $outDir "KSeF-Stamper-$version.zip" }
 if (Test-Path -LiteralPath $zip) { Remove-Item -LiteralPath $zip -Force }
 Add-Type -AssemblyName System.IO.Compression.FileSystem
 [IO.Compression.ZipFile]::CreateFromDirectory($buildDir, $zip, [IO.Compression.CompressionLevel]::Optimal, $false)
@@ -159,14 +180,14 @@ Write-Host $notes
 
 if ($DryRun) {
 	Write-Host ""
-	Write-Host 'Tryb -DryRun: bez znacznika i publikacji na GitHub.' -ForegroundColor Yellow
+	Write-Host "Tryb -DryRun: bez znacznika i publikacji na GitHub. Wynik pozostaje w folderze $workDir." -ForegroundColor Yellow
 	exit 0
 }
 
 #--- 4. Znacznik i wydanie na GitHub ---
 if (-not $Yes) {
 	$answer = Read-Host "Utworzyć znacznik $tag i opublikować wydanie na GitHub? (t/n)"
-	if ($answer -notmatch '^[tTyY]') { Write-Host 'Przerwane. Nic nie zostało opublikowane.'; exit 0 }
+	if ($answer -notmatch '^[tTyY]') { Remove-WorkDir; Write-Host 'Przerwane. Nic nie zostało opublikowane.'; exit 0 }
 }
 
 Write-Step "Znacznik $tag"
@@ -174,11 +195,12 @@ Invoke-Git @('tag', '-a', $tag, '-m', "Wersja $version") | Out-Null
 Invoke-Git @('push', 'origin', $tag) | Out-Null
 
 Write-Step 'Wydanie na GitHub'
-$notesFile = Join-Path $releaseDir 'notes.md'
+$notesFile = Join-Path $workDir 'notes.md'
 [IO.File]::WriteAllText($notesFile, $notes, (New-Object Text.UTF8Encoding $false))
 & gh release create $tag $zip --verify-tag --title "KSeF Stamper $version" --notes-file $notesFile
 if ($LASTEXITCODE -ne 0) {
 	Stop-Release "utworzenie wydania nie powiodło się. Znacznik $tag jest już na GitHub; po usunięciu przyczyny uruchom: gh release create $tag `"$zip`" --verify-tag --title `"KSeF Stamper $version`" --notes-file `"$notesFile`""
 }
+Remove-WorkDir
 Write-Host ""
 Write-Host "Gotowe: wydanie $tag opublikowane." -ForegroundColor Green

@@ -11,6 +11,7 @@ This repository is public. Never commit real invoices, customer names or local p
 - `Stamper/StepfileLogger.cs`: `*.done` / `*.fail` files for the Connector
 - `Stamper/Stamper.xml`: default configuration; the `config` argument selects another file (intended use: one file per layout)
 - `Stamper/doc/Opis.md`: user documentation; `Stamper/Spis zmian.txt`: changelog, newest entry last
+- `Publish-Release.ps1`: builds Release into `Releases/<version>/`, zips it and publishes a GitHub release with tag `v<version>`; the notes come from the version's entry in `Spis zmian.txt`. `-DryRun` only builds and zips. The author runs the real publish.
 
 ## Conventions
 
@@ -18,7 +19,7 @@ This repository is public. Never commit real invoices, customer names or local p
 - C# is indented with tabs. Each method has a comment above it describing its purpose and arguments (`//Argumenty:`).
 - Line endings are CRLF. Encodings differ, so keep each file's own:
   - **windows-1250**: `Stamper/doc/Opis.md`, `Stamper/Spis zmian.txt`, `Stamper/Testy/*.txt`
-  - UTF-8 with BOM: `*.cs`, `*.csproj`, `*.sln`, `*.config`
+  - UTF-8 with BOM: `*.cs`, `*.csproj`, `*.sln`, `*.config`, `*.ps1` (Windows PowerShell 5.1 needs the BOM for Polish characters)
   - UTF-8 without BOM: `Readme.md`, `Uwagi.txt`, `Stamper.xml`, `LICENSE.txt`, `THIRD-PARTY-NOTICES.txt`
 - `sed -i` in Git Bash strips the CRs, and shell heredocs can mangle backslashes in paths. After a scripted edit, check `git diff`.
 - For a new version, update `Properties/AssemblyInfo.cs`, `Spis zmian.txt` and, if behaviour changed, `Opis.md`.
